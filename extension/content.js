@@ -31,6 +31,7 @@ const THUMBNAIL_SELECTOR = [
 
 const WATCH_MENU_SELECTOR = "ytd-watch-metadata ytd-menu-renderer";
 const SHORTS_MENU_SELECTOR = [
+  "ytd-shorts reel-action-bar-view-model",
   "ytd-shorts ytd-reel-player-overlay-renderer:not([has-player-overlay]) #actions",
   "ytd-shorts ytd-reel-player-overlay-renderer[has-player-overlay] reel-action-bar-view-model",
   "ytd-shorts ytd-reel-video-renderer .action-container > #actions",
@@ -332,12 +333,43 @@ function waitForBody() {
       display: flex;
       width: 48px;
       height: 48px;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      margin: 0 auto 8px;
+      margin: 0 auto 16px;
+      border: 0;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.1);
+      color: #f1f1f1;
+      cursor: pointer;
+      transition: background 200ms;
+    }
+
+    ytd-shorts :is(#actions, reel-action-bar-view-model) > .ytplus-watched-button:hover,
+    ytd-reel-player-overlay-renderer #actions > .ytplus-watched-button:hover,
+    reel-action-bar-view-model > .ytplus-watched-button:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    ytd-shorts :is(#actions, reel-action-bar-view-model) > .ytplus-watched-button svg,
+    ytd-reel-player-overlay-renderer #actions > .ytplus-watched-button svg,
+    reel-action-bar-view-model > .ytplus-watched-button svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    html:not([dark]) ytd-shorts :is(#actions, reel-action-bar-view-model) > .ytplus-watched-button,
+    html:not([dark]) ytd-reel-player-overlay-renderer #actions > .ytplus-watched-button,
+    html:not([dark]) reel-action-bar-view-model > .ytplus-watched-button {
+      background: rgba(0, 0, 0, 0.05);
+      color: #0f0f0f;
+    }
+
+    html:not([dark]) ytd-shorts :is(#actions, reel-action-bar-view-model) > .ytplus-watched-button:hover,
+    html:not([dark]) ytd-reel-player-overlay-renderer #actions > .ytplus-watched-button:hover,
+    html:not([dark]) reel-action-bar-view-model > .ytplus-watched-button:hover {
+      background: rgba(0, 0, 0, 0.1);
     }
 
     ytd-notification-renderer {
@@ -654,6 +686,19 @@ function waitForBody() {
       : "Mark as watched";
   }
 
+  function syncWatchButton(container, videoId) {
+    const button = container.querySelector(".ytplus-watched-button");
+    if (!button) {
+      return;
+    }
+
+    const label = isVideoWatched(videoId)
+      ? "Mark as unwatched"
+      : "Mark as watched";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+  }
+
   function ensureWatchButton(container, getVideoId) {
     if (container.querySelector(".ytplus-watched-button")) {
       return;
@@ -662,7 +707,7 @@ function waitForBody() {
     container.insertAdjacentHTML(
       "afterbegin",
       `
-        <button type="button" class="ytplus-watched-button ytplus-button ytplus-icon">
+        <button type="button" class="ytplus-watched-button ytplus-button ytplus-icon" title="Mark as watched" aria-label="Mark as watched">
           ${eyeSlashIcon}
           ${eyeIcon}
         </button>
@@ -701,10 +746,12 @@ function waitForBody() {
 
     if (watchMenu) {
       setElementWatchedState(watchMenu, isVideoWatched(currentVideoId));
+      syncWatchButton(watchMenu, currentVideoId);
     }
 
     for (const shortsMenu of getShortsMenuContainers()) {
       setElementWatchedState(shortsMenu, isVideoWatched(currentVideoId));
+      syncWatchButton(shortsMenu, currentVideoId);
     }
   }
 
@@ -883,11 +930,13 @@ function waitForBody() {
     if (watchMenu) {
       ensureWatchButton(watchMenu, getCurrentVideoId);
       setElementWatchedState(watchMenu, isVideoWatched(currentVideoId));
+      syncWatchButton(watchMenu, currentVideoId);
     }
 
     for (const shortsMenu of getShortsMenuContainers()) {
       ensureWatchButton(shortsMenu, getCurrentVideoId);
       setElementWatchedState(shortsMenu, isVideoWatched(currentVideoId));
+      syncWatchButton(shortsMenu, currentVideoId);
     }
 
     if (currentVideoId) {
